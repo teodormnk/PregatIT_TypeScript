@@ -69,7 +69,7 @@ export function sheet(rolls: number[]): Frame[] {
 
 export function pinsLeft(rolls: number[]): number | null {
     let rollIndex: number = 0;
-    for(let frame: number = 0; frame < MAX_FRAMES; ++frame) {
+    for(let frame: number = 0; frame < MAX_FRAMES - 1; ++frame) {
         if(rollIndex >= rolls.length) {
             return 10;
         }
