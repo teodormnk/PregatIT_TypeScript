@@ -9,7 +9,7 @@ interface ScoresheetProps {
     rolls: number[];
 }
 
-export function scoresheet({ lane, name, rolls }: ScoresheetProps): ReactElement {
+export function Scoresheet({ lane, name, rolls }: ScoresheetProps): ReactElement {
     const frames: Frame[] = sheet(rolls);
     const total: number = score(rolls);
     const max: number = maxScore(rolls);
