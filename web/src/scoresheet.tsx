@@ -26,7 +26,7 @@ export function Scoresheet({ lane, name, rolls }: ScoresheetProps): ReactElement
             <div className="ss-frames">
                 {frames.map((frame: Frame, i: number): ReactElement => {
                     const isTenth: boolean = i === 9;
-                    const boxes: (string | string[])[] = isTenth ? [frame.marks[0] ?? "", frame.marks[1] ?? "", frame.marks[2] ?? ""] : [frame.marks[0] ?? "", frame.marks ?? ""];
+                    const boxes: (string | string[])[] = isTenth ? [frame.marks[0] ?? "", frame.marks[1] ?? "", frame.marks[2] ?? ""] : [frame.marks[0] ?? "", frame.marks[1] ?? ""];
 
                     return (
                         <div key={i} className={`ss-frame ${isTenth ? "ss-frame-10" : ""}`}>
