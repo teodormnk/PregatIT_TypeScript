@@ -66,3 +66,53 @@ export function sheet(rolls: number[]): Frame[] {
 
     return frames;
 }
+
+export function pinsLeft(rolls: number[]): number | null {
+    let rollIndex: number = 0;
+    for(let frame: number = 0; frame < MAX_FRAMES; ++frame) {
+        if(rollIndex >= rolls.length) {
+            return 10;
+        }
+        const firstRoll: number | undefined = rolls[rollIndex];
+        if(firstRoll === 10) {
+            rollIndex += 1;
+        } else {
+            if(rollIndex + 1 >= rolls.length) {
+                return 10 - (firstRoll??0);
+            }
+            rollIndex += 2;
+        }
+    }
+
+    const roll1: number | undefined = rolls[rollIndex];
+    const roll2: number | undefined = rolls[rollIndex + 1];
+    const roll3: number | undefined = rolls[rollIndex + 2];
+
+    if(roll1 === undefined) {
+        return 10;
+    }
+    if(roll2 === undefined) {
+        return roll1 === 10 ? 10 : 10 - roll1;
+    }
+    if(roll3 === undefined) {
+        if(roll1 === 10) {
+            return roll2 === 10 ? 10 : 10 - roll2;
+        }
+        if(roll1 + roll2 === 10) {
+            return 10;
+        }
+        return null;
+    }
+
+    return null;
+}
+
+export function maxScore(rolls: number[]): number {
+    const simulated: number[] = [...rolls];
+    let standing: number | null = pinsLeft(simulated);
+    while(standing !== null) {
+        simulated.push(standing);
+        standing = pinsLeft(simulated);
+    }
+    return score(simulated);
+}
