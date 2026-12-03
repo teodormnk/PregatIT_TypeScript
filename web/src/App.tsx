@@ -1,105 +1,55 @@
-import { useState, type ReactElement } from 'react';
+import {type ReactElement, useCallback, useMemo, useState} from "react";
+import "./App.css";
+import { Scoresheet } from "./scoresheet.tsx";
+import { pinsLeft } from "../../src/scoresheet/scoresheet.ts";
 
-function Square({value, onSquareClick}: {value: string | null; onSquareClick: () => void;}): ReactElement {
-    return (
-        <button className="square" onClick={onSquareClick}>{value}</button>
-    );
+interface LaneProps {
+    lane: number;
+    name: string;
 }
 
-function Board({ xIsNext, squares, onPlay }: {xIsNext: boolean, squares: (string | null)[], onPlay: (squares: (string | null)[]) => void}): ReactElement {
-    function handleClick(index: number): void {
-        if (squares[index] || calculateWinner(squares)){
-            return;
-        }
-        const nextSquares: (string | null)[] = squares.slice();
-        if (xIsNext) {
-            nextSquares[index] = "X";
-        } else {
-            nextSquares[index] = "O";
-        }
-        onPlay(nextSquares);
-    }
+function Lane({ lane, name }: LaneProps): ReactElement {
+    const [rolls, setRolls] = useState<number[]>([]);
+    const standing: number | null = useMemo((): number | null => pinsLeft(rolls), [ rolls ]);
 
-    const winner: string | null = calculateWinner(squares);
-    const status: string | null = winner ? "Winner: " + winner : "Next player: " + (xIsNext ? "X" : "O");
+    const addRoll: (pins: number) => void = useCallback((): (pins: number) => void => (pins: number): void => setRolls((prev: number[]): number[] => [...prev, pins]), []);
+    const undo: () => void = useCallback((): () => void => (): void => setRolls((prev: number[]): number[] => prev.slice(0, -1)), []);
+    const newGame: () => void = useCallback((): () => void => (): void => setRolls([]), []);
 
     return (
-        <>
-            <div className="status">{status}</div>
-            <div className="boardRow">
-                <Square value={squares[0]} onSquareClick={(): void => handleClick(0)}/>
-                <Square value={squares[1]} onSquareClick={(): void => handleClick(1)}/>
-                <Square value={squares[2]} onSquareClick={(): void => handleClick(2)}/>
-            </div>
-            <div className="boardRow">
-                <Square value={squares[3]} onSquareClick={(): void => handleClick(3)}/>
-                <Square value={squares[4]} onSquareClick={(): void => handleClick(4)}/>
-                <Square value={squares[5]} onSquareClick={(): void => handleClick(5)}/>
-            </div>
-            <div className="boardRow">
-                <Square value={squares[6]} onSquareClick={(): void => handleClick(6)}/>
-                <Square value={squares[7]} onSquareClick={(): void => handleClick(7)}/>
-                <Square value={squares[8]} onSquareClick={(): void => handleClick(8)}/>
-            </div>
-        </>
-    );
-}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Scoresheet lane={lane} name={name} rolls={rolls} />
 
-function calculateWinner(squares: (string | null)[]): string | null{
-    const lines: number[][] = [
-        [0, 1, 2],
-        [3, 4, 5],
-        [6, 7, 8],
-        [0, 3, 6],
-        [1, 4, 7],
-        [2, 5, 8],
-        [0, 4, 8],
-        [2, 4, 6]
-    ];
-    for(let i: number = 0; i < lines.length; ++i) {
-        const [a, b, c] = lines[i];
-        if(squares[a] && squares[a] === squares[b] && squares[c] === squares[a]) {
-            return squares[a];
-        }
-    }
-    return null;
-}
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                {
+                    Array.from({ length: 11 }, (_: unknown, pins: number): ReactElement => (
+                    <button key={pins} disabled={standing === null || pins > standing} onClick={(): void => addRoll(pins)}>{pins}</button>)
+                    )
+                }
 
-export default function Game(): ReactElement {
-    const [history, setHistory] = useState<(string | null)[][]>([Array(9).fill(null)]);
-    const [currentMove, setCurrentMove] = useState<number>(0);
-    const xIsNext: boolean = currentMove % 2 === 0;
-    const currentSquares: (string | null)[] = history[currentMove];
-
-    function handlePlay(nextSquares: (string | null)[]): void {
-        const nextHistory: (string | null)[][] = [...history.slice(0, currentMove + 1), nextSquares];
-        setHistory(nextHistory);
-        setCurrentMove(nextHistory.length - 1);
-    }
-
-    function jumpTo(nextMove: number): void {
-        setCurrentMove(nextMove);
-    }
-
-    const moves: ReactElement[] = history.map((_squares: (string | null)[], move: number): ReactElement => {
-        const description: string = move > 0 ? "Go to move #" + move : "Go to game start";
-        return (
-            <li key={move}>
-                <button onClick={() => jumpTo(move)}>{description}</button>
-            </li>
-        );
-    });
-
-    return (
-        <div className="game">
-            <div className="game-board">
-                <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay}/>
-            </div>
-            <div className="game-info">
-                <ol>
-                    {moves}
-                </ol>
+                <button onClick={undo} disabled={rolls.length === 0} style={{ marginLeft: 12 }}>
+                    Undo
+                </button>
+                <button onClick={newGame} disabled={rolls.length === 0}>
+                    New game
+                </button>
             </div>
         </div>
     );
 }
+
+const PLAYERS: string[] = ["Boris", "Nyo", "Akara", "Marian", "Gicu"];
+
+export function App(): ReactElement {
+    return (
+        <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
+            <div className="ss-title">Bowling sheet</div>
+
+            {PLAYERS.map((name: string, index: number): ReactElement => (
+                <Lane key={name} lane={index + 1} name={name} />
+            ))}
+        </div>
+    );
+}
+
+export default App;
