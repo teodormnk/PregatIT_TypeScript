@@ -12,9 +12,9 @@ function Lane({ lane, name }: LaneProps): ReactElement {
     const [rolls, setRolls] = useState<number[]>([]);
     const standing: number | null = useMemo((): number | null => pinsLeft(rolls), [ rolls ]);
 
-    const addRoll: (pins: number) => void = useCallback((): (pins: number) => void => (pins: number): void => setRolls((prev: number[]): number[] => [...prev, pins]), []);
-    const undo: () => void = useCallback((): () => void => (): void => setRolls((prev: number[]): number[] => prev.slice(0, -1)), []);
-    const newGame: () => void = useCallback((): () => void => (): void => setRolls([]), []);
+    const addRoll: (pins: number) => void = useCallback((pins: number): void => setRolls((prev: number[]): number[] => [...prev, pins]), []);
+    const undo: () => void = useCallback((): void => setRolls((prev: number[]): number[] => prev.slice(0, -1)), []);
+    const newGame: () => void = useCallback((): void => setRolls([]), []);
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
