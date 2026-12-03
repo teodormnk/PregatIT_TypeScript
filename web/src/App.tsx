@@ -1,4 +1,4 @@
-import { type ReactElement, useState } from "react";
+import {type ReactElement, useCallback, useMemo, useState} from "react";
 import "./App.css";
 import { Scoresheet } from "./scoresheet.tsx";
 import { pinsLeft } from "../../src/scoresheet/scoresheet.ts";
@@ -10,11 +10,11 @@ interface LaneProps {
 
 function Lane({ lane, name }: LaneProps): ReactElement {
     const [rolls, setRolls] = useState<number[]>([]);
-    const standing: number | null = pinsLeft(rolls);
+    const standing: number | null = useMemo((): number | null => pinsLeft(rolls), [ rolls ]);
 
-    const addRoll: (pins: number) => void = (pins: number): void => setRolls((prev: number[]): number[] => [...prev, pins]);
-    const undo: () => void = (): void => setRolls((prev: number[]): number[] => prev.slice(0, -1));
-    const newGame: () => void = (): void => setRolls([]);
+    const addRoll: (pins: number) => void = useCallback((): (pins: number) => void => (pins: number): void => setRolls((prev: number[]): number[] => [...prev, pins]), []);
+    const undo: () => void = useCallback((): () => void => (): void => setRolls((prev: number[]): number[] => prev.slice(0, -1)), []);
+    const newGame: () => void = useCallback((): () => void => (): void => setRolls([]), []);
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
