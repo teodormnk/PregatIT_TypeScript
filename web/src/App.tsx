@@ -35,8 +35,9 @@ export function App(): ReactElement {
                     </form>
 
                     {game.players.map((player: PlayerGame, index: number): ReactElement => {
-                    const standing = pinsLeft(player.rolls);
-                    const playerFinished = standing === null;
+                    const standing: number | null = pinsLeft(player.rolls);
+                    const playerFinished: boolean = standing === null;
+                    const isActive: boolean = game.activePlayerId === player.id;
 
                     return (
                         <section key={player.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -48,7 +49,7 @@ export function App(): ReactElement {
                     <Scoresheet lane={index + 1} name={player.name} rolls={player.rolls}/>
 
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        <button disabled={playerFinished} onClick={(): void => {
+                        <button disabled={!isActive || playerFinished} onClick={(): void => {
                             if (standing !== null) {
                                     const pins: number = Math.floor(
                                         Math.random() * (standing + 1),
@@ -62,18 +63,14 @@ export function App(): ReactElement {
 
                         {Array.from({ length: (standing ?? 0) + 1 },
                             (_: unknown, pins: number): ReactElement => (
-                                <button key={pins} disabled={playerFinished} onClick={(): void => dispatch({type: "roll", playerId: player.id, pins,})}>
+                                <button key={pins} disabled={!isActive || playerFinished} onClick={(): void => dispatch({type: "roll", playerId: player.id, pins,})}>
                                     {pins}
                                 </button>
                             ),
                         )}
 
-                        <button disabled={player.rolls.length === 0} onClick={(): void => dispatch({ type: "undo", playerId: player.id })}>
+                        <button disabled={!isActive || player.rolls.length === 0} onClick={(): void => dispatch({ type: "undo", playerId: player.id })}>
                             Undo
-                        </button>
-
-                        <button onClick={(): void => dispatch({ type: "newGame", playerId: player.id })}>
-                            New game
                         </button>
 
                         <button disabled={game.players.length <= 1} onClick={(): void => dispatch({ type: "removePlayer", playerId: player.id })}>
@@ -83,6 +80,10 @@ export function App(): ReactElement {
                 </section>
             );
         })}
+
+                <button onClick={(): void => dispatch({ type: "newMatch" })}>
+                    New match
+                </button>
 
                 {
                     finished && (
