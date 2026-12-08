@@ -10,7 +10,7 @@ export function App(): ReactElement {
     const finished: boolean = game.players.every((player: PlayerGame): boolean => pinsLeft(player.rolls) === null, );
     const highscore: number | null = finished ? Math.max(...game.players.map((player: PlayerGame): number => score(player.rolls))) : null;
     const winners: PlayerGame[] = highscore === null ? [] : game.players.filter((player: PlayerGame): boolean => score(player.rolls) === highscore);
-    const resultLabel: string = winners.length > 1 ? `Tie: ${winners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${winners[0].name}`;
+    const resultLabel: string = !finished ? `Tie: ${winners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${winners[0].name}`;
 
     useEffect((): void => { document.title = finished ? resultLabel : "Bowling sheet"; }, [finished, resultLabel]);
 

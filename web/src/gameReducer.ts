@@ -14,6 +14,8 @@ export type GameAction = | { type: "roll"; playerId: number; pins: number }
                          | { type: "undo"; playerId: number; }
                          | { type: "rename"; playerId: number; name: string }
                          | { type: "newGame"; playerId: number; }
+                         | { type: "addPlayer"; name: string; }
+                         | { type: "removePlayer"; playerId: number; }
 
 const INITIAL_NAMES: string[] = [ "Boris", "Nyo", "Akara", "Marian", "Gicu" ]
 
@@ -24,6 +26,15 @@ export function createInitialGameState(): GameState {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
+    if(action.type === "addPlayer") {
+        const playerName: string = action.name.trim();
+        if(!playerName) {
+            throw new Error("Player name cannot be empty!");
+        }
+        const id: number = Math.max(-1, ...state.players.map((player: PlayerGame) : number => player.id)) + 1;
+        return { ...state, players: [...state.players, { id, name: playerName, rolls: [] }], };
+    }
+
     const player: PlayerGame | undefined = state.players.find(({ id }: PlayerGame): boolean => id === action.playerId);
     if (!player) {
         throw new Error(`Player ${action.playerId} does not exist!`);
@@ -50,6 +61,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
         case "newGame": {
             return { ...state, players: state.players.map((current: PlayerGame): PlayerGame => current.id === player.id ? { ...current, rolls: [] } : current, ), };
+        }
+
+        case "removePlayer": {
+            if(state.players.length <= 1) {
+                return state;
+            }
+            return { ...state, players: state.players.filter((current: PlayerGame): boolean => current.id !== player.id), };
         }
     }
 }
