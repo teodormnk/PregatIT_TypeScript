@@ -1,55 +1,89 @@
-import {type ReactElement, useCallback, useMemo, useState} from "react";
+import {type ReactElement, useEffect, useReducer } from "react";
 import "./App.css";
 import { Scoresheet } from "./scoresheet.tsx";
+import { createInitialGameState, gameReducer, type PlayerGame } from "./gameReducer.ts";
 import { pinsLeft } from "../../src/scoresheet/scoresheet.ts";
-
-interface LaneProps {
-    lane: number;
-    name: string;
-}
-
-function Lane({ lane, name }: LaneProps): ReactElement {
-    const [rolls, setRolls] = useState<number[]>([]);
-    const standing: number | null = useMemo((): number | null => pinsLeft(rolls), [ rolls ]);
-
-    const addRoll: (pins: number) => void = useCallback((pins: number): void => setRolls((prev: number[]): number[] => [...prev, pins]), []);
-    const undo: () => void = useCallback((): void => setRolls((prev: number[]): number[] => prev.slice(0, -1)), []);
-    const newGame: () => void = useCallback((): void => setRolls([]), []);
-
-    return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Scoresheet lane={lane} name={name} rolls={rolls} />
-
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                {
-                    Array.from({ length: 11 }, (_: unknown, pins: number): ReactElement => (
-                    <button key={pins} disabled={standing === null || pins > standing} onClick={(): void => addRoll(pins)}>{pins}</button>)
-                    )
-                }
-
-                <button onClick={undo} disabled={rolls.length === 0} style={{ marginLeft: 12 }}>
-                    Undo
-                </button>
-                <button onClick={newGame} disabled={rolls.length === 0}>
-                    New game
-                </button>
-            </div>
-        </div>
-    );
-}
-
-const PLAYERS: string[] = ["Boris", "Nyo", "Akara", "Marian", "Gicu"];
+import { score } from "../../src/bowling/bowling.ts";
 
 export function App(): ReactElement {
-    return (
-        <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
-            <div className="ss-title">Bowling sheet</div>
+    const [game, dispatch] = useReducer(gameReducer, undefined, createInitialGameState);
+    const finished: boolean = game.players.every((player: PlayerGame): boolean => pinsLeft(player.rolls) === null, );
+    const highscore: number | null = finished ? Math.max(...game.players.map((player: PlayerGame): number => score(player.rolls))) : null;
+    const winners: PlayerGame[] = highscore === null ? [] : game.players.filter((player: PlayerGame): boolean => score(player.rolls) === highscore);
+    const resultLabel: string = winners.length > 1 ? `Tie: ${winners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${winners[0].name}`;
 
-            {PLAYERS.map((name: string, index: number): ReactElement => (
-                <Lane key={name} lane={index + 1} name={name} />
-            ))}
-        </div>
-    );
+    useEffect((): void => { document.title = finished ? resultLabel : "Bowling sheet"; }, [finished, resultLabel]);
+
+    return (
+            <main style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
+                <h1 className="ss-title">Bowling sheet</h1>
+
+                    {game.players.map((player: PlayerGame, index: number): ReactElement => {
+                    const standing = pinsLeft(player.rolls);
+                    const playerFinished = standing === null;
+
+                    return (
+                        <section key={player.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            <label>
+                                Player name{" "}
+                            <input value={player.name} disabled={playerFinished} onChange={(event): void => dispatch({type: "rename", playerId: player.id, name: event.currentTarget.value,})}/>
+                    </label>
+
+                    <Scoresheet lane={index + 1} name={player.name} rolls={player.rolls}/>
+
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <button disabled={playerFinished} onClick={(): void => {
+                            if (standing !== null) {
+                                    const pins: number = Math.floor(
+                                        Math.random() * (standing + 1),
+                                    );
+                                    dispatch({type: "roll", playerId: player.id, pins,});
+                                }
+                            }}
+                        >
+                            Random roll
+                        </button>
+
+                        {Array.from({ length: (standing ?? 0) + 1 },
+                            (_: unknown, pins: number): ReactElement => (
+                                <button key={pins} disabled={playerFinished} onClick={(): void => dispatch({type: "roll", playerId: player.id, pins,})}>
+                                    {pins}
+                                </button>
+                            ),
+                        )}
+
+                        <button disabled={player.rolls.length === 0} onClick={(): void => dispatch({ type: "undo", playerId: player.id })}>
+                            Undo
+                        </button>
+
+                        <button onClick={(): void => dispatch({ type: "newGame", playerId: player.id })}>
+                            New game
+                        </button>
+                    </div>
+                </section>
+            );
+        })}
+
+                {
+                    finished && (
+                            <section aria-live="polite">
+                                <h2>{resultLabel}</h2>
+                                <h3>Final scores</h3>
+                                <ol>
+                                    {game.players.map((player: PlayerGame): {name: string, total: number} => ({name: player.name, total: score(player.rolls),})).sort((a: {name: string, total: number}, b: {name: string, total: number}): number => b.total - a.total).map(({ name, total }: {name: string, total: number}): ReactElement => (
+                                        <li key={name}>
+                                            {name}: {total} points
+                                            {total === highscore ? " — winner" : ""}
+                                        </li>
+                                    ))
+                            }
+                        </ol>
+                    </section>
+                    )
+                }
+            </main>
+);
+
 }
 
 export default App;
