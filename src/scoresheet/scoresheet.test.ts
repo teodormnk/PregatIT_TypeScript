@@ -1,17 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { sheet, maxScore, pinsLeft } from "./scoresheet.ts";
+import {sheet, maxScore, pinsLeft, type Roll, type Frame} from "./scoresheet.ts";
 import { score } from "../bowling/bowling.ts";
 
 describe("scoresheet", () => {
     it("1. no rolls: ten frames, no marks, no totals", () => {
-        const frames = sheet([]);
+        const frames: Frame[] = sheet([]);
         assert.equal(frames.length, 10);
         assert.equal(frames.every((f) => f.marks.length === 0 && f.total === null), true);
     });
 
     it("2. 5: one mark, total 5", () => {
-        const frames = sheet([5]);
+        const frames: Frame[] = sheet([5]);
         assert.deepEqual(frames[0], { marks: ["5"], total: 5 });
         assert.deepEqual(frames[1], { marks: [], total: null });
     });
@@ -27,14 +27,14 @@ describe("scoresheet", () => {
     });
 
     it("5. the 10th frame: X X 5, 4 / X, X 4 /", () => {
-        const nineEmptyFrames = Array(18).fill(0);
+        const nineEmptyFrames: Array<Roll> = Array(18).fill(0);
         assert.deepEqual(sheet([...nineEmptyFrames, 10, 10, 5])[9]?.marks, ["X", "X", "5"]);
         assert.deepEqual(sheet([...nineEmptyFrames, 4, 6, 10])[9]?.marks, ["4", "/", "X"]);
         assert.deepEqual(sheet([...nineEmptyFrames, 10, 4, 6])[9]?.marks, ["X", "4", "/"]);
     });
 
     it("6. game 1 from the picture", () => {
-        const rolls = [5, 5, 4, 5, 8, 2, 10, 0, 10, 10, 6, 2, 10, 4, 6, 10, 10];
+        const rolls: Array<Roll> = [5, 5, 4, 5, 8, 2, 10, 0, 10, 10, 6, 2, 10, 4, 6, 10, 10];
         assert.deepEqual(sheet(rolls), [
             { marks: ["5", "/"], total: 14 },
             { marks: ["4", "5"], total: 23 },
