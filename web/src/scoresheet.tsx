@@ -1,12 +1,12 @@
 import { score } from "../../src/bowling/bowling.ts";
-import {sheet, maxScore, type Frame} from "../../src/scoresheet/scoresheet.ts";
+import {sheet, maxScore, type Frame, type Roll} from "../../src/scoresheet/scoresheet.ts";
 import "./scoresheet.css";
 import { type ReactElement } from 'react';
 
 interface ScoresheetProps {
     lane: number;
     name: string;
-    rolls: number[];
+    rolls: Roll[];
 }
 
 export function Scoresheet({ lane, name, rolls }: ScoresheetProps): ReactElement {

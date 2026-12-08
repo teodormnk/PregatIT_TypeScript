@@ -1,13 +1,17 @@
-import { pinsLeft } from "../../src/scoresheet/scoresheet.ts"
+import { pinsLeft, type Roll } from "../../src/scoresheet/scoresheet.ts"
 
 export interface PlayerGame {
     id: number;
     name: string;
-    rolls: number[];
+    rolls: Roll[];
 }
 
 export interface GameState {
     players: PlayerGame[];
+}
+
+function isRoll(value: number): value is Roll {
+    return Number.isInteger(value) && value >= 0 && value <= 10;
 }
 
 export type GameAction = | { type: "roll"; playerId: number; pins: number }
@@ -21,7 +25,7 @@ const INITIAL_NAMES: string[] = [ "Boris", "Nyo", "Akara", "Marian", "Gicu" ]
 
 export function createInitialGameState(): GameState {
     return {
-        players: INITIAL_NAMES.map((name: string, id: number): { id: number, name: string, rolls: number[] } => ({ id: id, name: name, rolls: [] })),
+        players: INITIAL_NAMES.map((name: string, id: number): { id: number, name: string, rolls: Roll[] } => ({ id: id, name: name, rolls: [] })),
     };
 }
 
@@ -44,11 +48,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         case "roll": {
             const standing: number | null = pinsLeft(player.rolls);
 
-            if( standing === null || !Number.isInteger(action.pins) || action.pins < 0 || action.pins > standing){
+            if(standing === null || !isRoll(action.pins) || action.pins < 0 || action.pins > standing){
                 throw new Error(`The roll must be between 0 and the standing pins (${standing} pins left)!`);
             }
-
-            return {...state, players: state.players.map((current: PlayerGame): PlayerGame => current.id === player.id ? { ...current, rolls: [...current.rolls, action.pins] } : current, ),}
+            const pins: Roll = action.pins;
+            return {...state, players: state.players.map((current: PlayerGame): PlayerGame => current.id === player.id ? { ...current, rolls: [...current.rolls, pins] } : current, ),}
         }
 
         case "undo": {

@@ -1,4 +1,4 @@
-import {type ReactElement, useEffect, useReducer } from "react";
+import {type FormEvent, type ReactElement, useEffect, useReducer } from "react";
 import "./App.css";
 import { Scoresheet } from "./scoresheet.tsx";
 import { createInitialGameState, gameReducer, type PlayerGame } from "./gameReducer.ts";
@@ -10,13 +10,29 @@ export function App(): ReactElement {
     const finished: boolean = game.players.every((player: PlayerGame): boolean => pinsLeft(player.rolls) === null, );
     const highscore: number | null = finished ? Math.max(...game.players.map((player: PlayerGame): number => score(player.rolls))) : null;
     const winners: PlayerGame[] = highscore === null ? [] : game.players.filter((player: PlayerGame): boolean => score(player.rolls) === highscore);
-    const resultLabel: string = !finished ? `Tie: ${winners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${winners[0].name}`;
+    const resultLabel: string = !finished ? "" : winners.length > 1 ? `Tie: ${winners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${winners[0]?.name ?? "No winner"}`;
 
     useEffect((): void => { document.title = finished ? resultLabel : "Bowling sheet"; }, [finished, resultLabel]);
 
     return (
             <main style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
                 <h1 className="ss-title">Bowling sheet</h1>
+                    <form onSubmit={(event: FormEvent<HTMLFormElement>): void => {
+                        event.preventDefault();
+                        const form: EventTarget & HTMLFormElement = event.currentTarget;
+                        const value: FormDataEntryValue | null = new FormData(form).get("playerName");
+
+                        if (typeof value === "string" && value.trim()) {
+                            dispatch({ type: "addPlayer", name: value });
+                            form.reset();
+                        }
+                    }}>
+                        <label>
+                            New player{" "}
+                            <input name="playerName" required/>
+                        </label>
+                        <button type="submit">Add player</button>
+                    </form>
 
                     {game.players.map((player: PlayerGame, index: number): ReactElement => {
                     const standing = pinsLeft(player.rolls);
@@ -58,6 +74,10 @@ export function App(): ReactElement {
 
                         <button onClick={(): void => dispatch({ type: "newGame", playerId: player.id })}>
                             New game
+                        </button>
+
+                        <button disabled={game.players.length <= 1} onClick={(): void => dispatch({ type: "removePlayer", playerId: player.id })}>
+                            Remove player
                         </button>
                     </div>
                 </section>
