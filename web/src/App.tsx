@@ -29,9 +29,9 @@ export function App(): ReactElement {
                     }}>
                         <label>
                             New player{" "}
-                            <input name="playerName" required/>
+                            <input name="playerName" required disabled={game.started}/>
                         </label>
-                        <button type="submit">Add player</button>
+                        <button type="submit" disabled={game.started}>Add player</button>
                     </form>
 
                     {game.players.map((player: PlayerGame, index: number): ReactElement => {

@@ -55,7 +55,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             throw new Error("Player name cannot be empty!");
         }
         if(state.started) {
-            throw new Error("Players can only be added before the match starts!");
+            return state;
         }
         const id: number = Math.max(-1, ...state.players.map((player: PlayerGame) : number => player.id)) + 1;
        const newPlayer: PlayerGame = {id: id, name: playerName, rolls: [], framesCompleted: 0, rollsInFrame: 0, };
