@@ -1,11 +1,12 @@
 import { score } from "../bowling/bowling.ts";
 export const MAX_FRAMES = 10;
+export type Roll = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export interface Frame {
     marks: string[];
     total: number | null;
 }
 
-export function sheet(rolls: number[]): Frame[] {
+export function sheet(rolls: Array<Roll>): Frame[] {
     const frames: Frame[] = [];
     let rollIndex: number = 0;
     let runningTotal: number = 0;
