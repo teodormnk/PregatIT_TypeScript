@@ -45,7 +45,7 @@ export function sheet(rolls: Array<Roll>): Frame[] {
             const marks: string[] = [roll1 === 10 ? "X" : String(roll1)];
             if(roll2 !== undefined) {
                 if(roll1 === 10) {
-                    marks.push(roll2 == 10 ? "X" : String(roll2));
+                    marks.push(roll2 === 10 ? "X" : String(roll2));
                 } else if ((roll1??0) + roll2 === 10) {
                     marks.push("/");
                 } else {
@@ -54,7 +54,7 @@ export function sheet(rolls: Array<Roll>): Frame[] {
             }
             if(roll3 !== undefined) {
                 if(roll1 === 10 && (roll2??0) < 10) {
-                    marks.push((roll2??0) + roll3 == 10 ? "/" : String(roll3));
+                    marks.push((roll2??0) + roll3 === 10 ? "/" : String(roll3));
                 } else {
                     marks.push(roll3 === 10 ? "X" : String(roll3));
                 }
