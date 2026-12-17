@@ -1,16 +1,61 @@
-import {type FormEvent, type ReactElement, useEffect, useReducer } from "react";
+import {type FormEvent, type ReactElement, useEffect, useReducer, useState} from "react";
 import "./App.css";
 import { Scoresheet } from "./scoresheet.tsx";
-import { createInitialGameState, gameReducer, type PlayerGame } from "./gameReducer.ts";
-import { pinsLeft } from "../../src/scoresheet/scoresheet.ts";
+import { createInitialGameState, gameReducer, type GameState, type PlayerGame } from "./gameReducer.ts";
+import {pinsLeft} from "../../src/scoresheet/scoresheet.ts";
 import { score } from "../../src/bowling/bowling.ts";
+
+async function runSimulation(startingGame: GameState, onUpdate: (state: GameState) => void) : Promise<void> {
+    let simulatedGame: GameState = gameReducer(startingGame, { type: "newMatch" });
+    onUpdate(simulatedGame);
+
+    while (simulatedGame.activePlayerId !== null) {
+        const player: PlayerGame | undefined = simulatedGame.players.find(
+            ({ id }: PlayerGame ): boolean => id === simulatedGame.activePlayerId,
+        );
+        if (!player) {
+            break;
+        }
+        const standing: number | null = pinsLeft(player.rolls);
+        if(standing === null) {
+            break;
+        }
+        simulatedGame = gameReducer(simulatedGame, { type: "roll", playerId: player.id, pins: randomRoll(standing),
+        });
+        onUpdate(simulatedGame);
+
+        if (simulatedGame.activePlayerId !== null) {
+            await new Promise<void>((resolve): void => {
+                window.setTimeout(resolve, 1000);
+            })
+        }
+    }
+}
+
+async function handleRunSimulation(game: GameState, setSimulation: (state: GameState) => void, setSimulationRunning: (running: boolean) => void,): Promise<void> {
+    setSimulationRunning(true);
+    try{
+        await runSimulation(game, setSimulation);
+    } finally {
+        setSimulationRunning(false);
+    }
+}
+
+function randomRoll(standing: number): number {
+    return Math.floor(Math.random() * (standing + 1));
+}
 
 export function App(): ReactElement {
     const [game, dispatch] = useReducer(gameReducer, undefined, createInitialGameState);
+    const [simulation, setSimulation] = useState<GameState | null>(null);
+    const [simulationRunning, setSimulationRunning] = useState(false);
     const finished: boolean = game.players.every((player: PlayerGame): boolean => pinsLeft(player.rolls) === null, );
     const highscore: number | null = finished ? Math.max(...game.players.map((player: PlayerGame): number => score(player.rolls))) : null;
     const winners: PlayerGame[] = highscore === null ? [] : game.players.filter((player: PlayerGame): boolean => score(player.rolls) === highscore);
     const resultLabel: string = !finished ? "" : winners.length > 1 ? `Tie: ${winners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${winners[0]?.name ?? "No winner"}`;
+    const simulationFinished: boolean = simulation !== null && simulation.players.every((player: PlayerGame) => pinsLeft(player.rolls) === null);
+    const simulationHighscore: number | null = simulationFinished ? Math.max(...simulation!.players.map((player: PlayerGame) => score(player.rolls))) : null;
+    const simulationWinners: PlayerGame[] = simulationHighscore === null ? [] : simulation!.players.filter((player: PlayerGame)=> score(player.rolls) === simulationHighscore,);
 
     useEffect((): void => { document.title = finished ? resultLabel : "Bowling sheet"; }, [finished, resultLabel]);
 
@@ -51,9 +96,7 @@ export function App(): ReactElement {
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         <button disabled={!isActive || playerFinished} onClick={(): void => {
                             if (standing !== null) {
-                                    const pins: number = Math.floor(
-                                        Math.random() * (standing + 1),
-                                    );
+                                    const pins: number = randomRoll(standing);
                                     dispatch({type: "roll", playerId: player.id, pins,});
                                 }
                             }}
@@ -84,6 +127,24 @@ export function App(): ReactElement {
                 <button onClick={(): void => dispatch({ type: "newMatch" })}>
                     New match
                 </button>
+
+                <button type="button" disabled={simulationRunning} onClick = {(): undefined => void handleRunSimulation(game, setSimulation, setSimulationRunning)}>
+                    {simulationRunning ? "Simulating..." : "Run complete random game"}
+                </button>
+
+                {simulation && (
+                    <section>
+                        <h2>Simulated game</h2>
+                        {simulation.players.map((player: PlayerGame, index: number): ReactElement => (
+                            <Scoresheet key={player.id} lane={index + 1} name={player.name} rolls={player.rolls}/>
+                        ))}
+                        {simulationFinished && (
+                            <h3>
+                                {simulationWinners.length > 1 ? `Tie: ${simulationWinners.map((player: PlayerGame): string => player.name).join(", ")}` : `Winner: ${simulationWinners[0]?.name ?? "No winner"}`}
+                            </h3>
+                        )}
+                    </section>
+                )}
 
                 {
                     finished && (
