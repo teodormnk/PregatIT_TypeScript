@@ -41,7 +41,7 @@ export function BowlingGame({ simulation }: BowlingGameProps): ReactElement {
                     New player{" "}
                     <input name="playerName" required disabled={game.started || simulation}/>
                 </label>
-                <button type="submit" disabled={game.started}>Add player</button>
+                <button type="submit" disabled={game.started || simulation}>Add player</button>
             </form>
 
             {game.players.map((player: PlayerGame, index: number): ReactElement => {
